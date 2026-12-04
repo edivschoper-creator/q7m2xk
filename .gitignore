@@ -1,0 +1,14 @@
+# 运行环境与上游仓库不入库（云端每次 fresh clone）
+.venv/
+external/
+result/
+__pycache__/
+*.pyc
+*.log
+
+# Pages 临时目录
+.publish/
+
+# 本地临时文件
+*.zip
+*.gz

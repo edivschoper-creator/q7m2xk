@@ -1,0 +1,11 @@
+# 默认统一 LF（云端 Linux 才不会因为 CRLF 报错）
+* text=auto eol=lf
+
+# Windows 批处理必须是 CRLF，否则中文路径和 goto 会出问题
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# 二进制
+*.exe binary
+*.gz binary
+*.zip binary

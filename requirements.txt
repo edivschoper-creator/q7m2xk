@@ -1,0 +1,8 @@
+PyYAML
+tqdm
+geoip2
+pycryptodomex
+fofa-hack
+requests
+requests-file
+typing_extensions

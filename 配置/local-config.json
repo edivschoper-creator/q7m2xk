@@ -1,0 +1,135 @@
+{
+  "sites": [
+    {
+      "name": "freefq",
+      "subscribe": ["https://raw.githubusercontent.com/freefq/free/master/v2"],
+      "enable": true,
+      "push_to": ["merged"],
+      "check_alive": true,
+      "ignore_default_exclude": true,
+      "max_rate": 3.0,
+      "count": 2,
+      "rename": "freefq-{name}"
+    },
+    {
+      "name": "Mr8AHAL",
+      "subscribe": ["https://raw.githubusercontent.com/Mr8AHAL/v2ray/main/SERVER.txt"],
+      "enable": true,
+      "push_to": ["merged"],
+      "check_alive": true,
+      "ignore_default_exclude": true,
+      "max_rate": 3.0,
+      "count": 2,
+      "rename": "Mr8AHAL-{name}"
+    },
+    {
+      "name": "Alvin9999-gitlab",
+      "subscribe": [
+        "https://gitlab.com/free9999/ipupdate/-/raw/master/backup/img/1/2/ipp/clash.meta2/1/config.yaml?ref_type=heads",
+        "https://gitlab.com/free9999/ipupdate/-/raw/master/backup/img/1/2/ipp/clash.meta2/3/config.yaml?ref_type=heads",
+        "https://gitlab.com/free9999/ipupdate/-/raw/master/backup/img/1/2/ipp/clash.meta2/4/config.yaml?ref_type=heads"
+      ],
+      "enable": true,
+      "push_to": ["merged"],
+      "check_alive": true,
+      "ignore_default_exclude": true,
+      "max_rate": 3.0,
+      "count": 2,
+      "rename": "Alvin9999-{name}"
+    },
+    {
+      "name": "Lewis",
+      "subscribe": [
+        "https://raw.githubusercontent.com/Lewis-1217/FreeNodes/main/bpjzx1",
+        "https://raw.githubusercontent.com/Lewis-1217/FreeNodes/main/bpjzx2"
+      ],
+      "enable": true,
+      "push_to": ["merged"],
+      "check_alive": true,
+      "ignore_default_exclude": true,
+      "max_rate": 3.0,
+      "count": 2,
+      "rename": "Lewis-{name}"
+    },
+    {
+      "name": "mheidari",
+      "subscribe": ["https://raw.githubusercontent.com/mheidari98/.proxy/main/all"],
+      "enable": true,
+      "push_to": ["merged"],
+      "check_alive": true,
+      "ignore_default_exclude": true,
+      "max_rate": 3.0,
+      "count": 2,
+      "rename": "mheidari-{name}"
+    },
+    {
+      "name": "ripaojiedian-sub",
+      "subscribe": ["https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub"],
+      "enable": true,
+      "push_to": ["merged"],
+      "check_alive": true,
+      "ignore_default_exclude": true,
+      "max_rate": 3.0,
+      "count": 2,
+      "rename": "ripao-sub-{name}"
+    },
+    {
+      "name": "ripaojiedian-clash",
+      "subscribe": ["https://raw.githubusercontent.com/ripaojiedian/freenode/main/clash"],
+      "enable": true,
+      "push_to": ["merged"],
+      "check_alive": true,
+      "ignore_default_exclude": true,
+      "max_rate": 3.0,
+      "count": 2,
+      "rename": "ripao-clash-{name}"
+    },
+    {
+      "name": "local-sub-raw",
+      "subscribe": ["file:///result/sub-raw.txt"],
+      "enable": true,
+      "push_to": ["merged"],
+      "check_alive": true,
+      "ignore_default_exclude": true,
+      "max_rate": 3.0,
+      "count": 2,
+      "rename": "local-{name}"
+    }
+  ],
+  "crawl": {
+    "enable": false,
+    "include_nodes": false,
+    "telegram": { "enable": false },
+    "google": { "enable": false },
+    "yandex": { "enable": false },
+    "github": { "enable": false },
+    "twitter": { "enable": false },
+    "repositories": [],
+    "pages": [],
+    "scripts": []
+  },
+  "groups": {
+    "merged": {
+      "emoji": false,
+      "list_only": true,
+      "targets": {
+        "mixed": "sub"
+      },
+      "regularize": {
+        "enable": false,
+        "locate": true,
+        "residential": true,
+        "digits": 2
+      }
+    }
+  },
+  "storage": {
+    "engine": "local",
+    "items": {
+      "sub": {
+        "folder_id": "result/aggregator",
+        "file_id": "sub.txt"
+      }
+    }
+  }
+}

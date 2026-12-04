@@ -1,0 +1,10 @@
+{
+  "file": "result\\sub.txt",
+  "total": 15,
+  "by_type": {
+    "vless": 6,
+    "ss": 4,
+    "trojan": 2,
+    "hysteria2": 3
+  }
+}

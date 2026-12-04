@@ -1,0 +1,16 @@
+# 节点聚合工具链·抓源清单（本机重建版）
+# 参考接力文件记录的 8 类源：freefq、Mr8AHAL、Alvin9999-gitlab、Lewis、mheidari、ripaojiedian×2、本地 sub-raw。
+# 本地 sub-raw 由 aggregator 直接读取，不在这里重复抓取。
+
+https://raw.githubusercontent.com/freefq/free/master/v2
+https://raw.githubusercontent.com/Mr8AHAL/v2ray/main/SERVER.txt
+https://gitlab.com/free9999/ipupdate/-/raw/master/backup/img/1/2/ipp/clash.meta2/1/config.yaml?ref_type=heads
+https://gitlab.com/free9999/ipupdate/-/raw/master/backup/img/1/2/ipp/clash.meta2/3/config.yaml?ref_type=heads
+https://gitlab.com/free9999/ipupdate/-/raw/master/backup/img/1/2/ipp/clash.meta2/4/config.yaml?ref_type=heads
+https://raw.githubusercontent.com/Lewis-1217/FreeNodes/main/bpjzx1
+https://raw.githubusercontent.com/Lewis-1217/FreeNodes/main/bpjzx2
+https://raw.githubusercontent.com/mheidari98/.proxy/main/all
+https://raw.githubusercontent.com/ripaojiedian/freenode/main/sub
+https://raw.githubusercontent.com/ripaojiedian/freenode/main/clash
+
+EOF
