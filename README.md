@@ -54,6 +54,8 @@ https://edivschoper-creator.github.io/ganzheza/sub.txt
 
 手机手动更新：打开 `https://github.com/edivschoper-creator/ganzheza/actions` → 「更新甘蔗渣」→ `Run workflow`。
 
+**首次云端实测（2026-12-04）**：抓源后进入真测活约 1 万条，存活 **1070 个**节点（vless 357 / ss 371 / hysteria2 279 / vmess 59 / trojan 4），单轮耗时约 6 分钟。云端网络条件比家用宽带好，节点量显著高于本机实测的十几个。
+
 完整部署与排错见 [`配置/云端部署.md`](配置/云端部署.md)。要点：
 
 - 仓库必须 **Public**，客户端才能免 Token 拉订阅
