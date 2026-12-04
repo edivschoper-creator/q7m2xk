@@ -42,12 +42,24 @@
 
 ## 云端运行（无 VPS）
 
-见 [`配置/云端部署.md`](配置/云端部署.md)。要点：
+仓库：`edivschoper-creator/ganzheza`（Public），已配好定时任务。
+
+**客户端填这个地址：**
+
+```
+https://edivschoper-creator.github.io/ganzheza/sub.txt
+```
+
+概览页：`https://edivschoper-creator.github.io/ganzheza/`
+
+手机手动更新：打开 `https://github.com/edivschoper-creator/ganzheza/actions` → 「更新甘蔗渣」→ `Run workflow`。
+
+完整部署与排错见 [`配置/云端部署.md`](配置/云端部署.md)。要点：
 
 - 仓库必须 **Public**，客户端才能免 Token 拉订阅
-- `Settings → Actions → General → Workflow permissions` 要给 **Read and write**
-- Pages 建议开在 `gh-pages` 分支，订阅地址 `https://<user>.github.io/<repo>/sub.txt`
-- 手机打开仓库的 Actions 页 → `Run workflow` 就能随时随地更新
+- `Settings → Actions → General → Workflow permissions` 要给 **Read and write**（已配好）
+- Pages 托管在 `gh-pages` 分支（已配好）
+- 本机 `git push` 若被墙（`CONNECT tunnel failed`），用 `脚本/push_via_api.py` 走 API 推
 
 ## 硬性约定（改代码前先看）
 

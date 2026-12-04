@@ -84,12 +84,12 @@ def main() -> None:
     clash_name, sub_name = binary_names()
     clash_bin = AGG / clash_name
     sub_bin = AGG / sub_name
-    if not clash_bin.exists() and sub_name != "subconverter-windows-amd.exe":
-        # 仓库自带的 subconverter 在各平台目录下，复制到根目录即可
-        for candidate in (AGG / "subconverter" / Path(sub_name).name, AGG / "subconverter" / "subconverter-linux-amd"):
-            if candidate.exists():
-                shutil.copyfile(candidate, sub_bin)
-                break
+    if not sub_bin.exists():
+        # 仓库自带各平台 subconverter，复制到仓库根目录供 aggregator 调用
+        bundled = AGG / "subconverter" / sub_bin.name
+        if bundled.exists():
+            shutil.copyfile(bundled, sub_bin)
+            print(f"已就位 subconverter：{sub_bin.name}", flush=True)
     for p in (clash_bin, sub_bin):
         if not p.exists():
             fail(f"缺少二进制：{p}")
