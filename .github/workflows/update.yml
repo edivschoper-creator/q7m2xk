@@ -1,23 +1,21 @@
-name: 更新甘蔗渣
+name: refresh
 
 on:
-  # 每 6 小时自动跑一次（UTC 0/6/12/18 点 = 北京时间 8/14/20/2 点）
   schedule:
     - cron: "0 */6 * * *"
-  # 手机或网页上手动点一下也能跑
   workflow_dispatch:
     inputs:
       threads:
-        description: "测活线程数（默认 96）"
+        description: "worker threads"
         required: false
         default: "96"
       timeout:
-        description: "单节点超时毫秒（默认 5000）"
+        description: "timeout in ms"
         required: false
         default: "5000"
 
 concurrency:
-  group: update-sub
+  group: refresh
   cancel-in-progress: false
 
 permissions:
@@ -29,79 +27,77 @@ env:
   MIHOMO_URL: https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-compatible-v1.19.34.gz
 
 jobs:
-  update:
+  refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: 检出仓库
+      - name: checkout
         uses: actions/checkout@v4
 
-      - name: 安装 Python
+      - name: python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
 
-      - name: 安装依赖
+      - name: deps
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: 拉取上游仓库
+      - name: upstream
         run: |
-          mkdir -p external result 订阅
+          mkdir -p external result
           git clone --depth 1 "$AGG_REPO" external/wzdnzd-aggregator
           git clone --depth 1 "$FETCH_REPO" external/AutoMergePublicNodes
 
-      - name: 准备 Mihomo 内核
+      - name: binaries
         run: |
-          curl -L --fail --retry 3 --retry-delay 3 -o /tmp/mihomo.gz "$MIHOMO_URL"
-          gunzip -f /tmp/mihomo.gz
+          curl -L --fail --retry 3 --retry-delay 3 -o /tmp/core.gz "$MIHOMO_URL"
+          gunzip -f /tmp/core.gz
           mkdir -p external/wzdnzd-aggregator/clash
-          install -m 755 /tmp/mihomo external/wzdnzd-aggregator/clash/clash-linux-amd
+          install -m 755 /tmp/core external/wzdnzd-aggregator/clash/clash-linux-amd
           external/wzdnzd-aggregator/clash/clash-linux-amd -v
 
-      - name: 抓源 + 真测活 + 发布
+      - name: run
         run: |
           python 脚本/pipeline.py \
             --threads "${{ inputs.threads || '96' }}" \
             --timeout "${{ inputs.timeout || '5000' }}"
 
-      - name: 拷到仓库根目录
+      - name: collect
         run: |
           cp -f result/sub.txt sub.txt
-          cp -f result/sub.txt 订阅/sub.txt
-          cp -f result/sub.txt 订阅/甘蔗渣.txt
           python 脚本/node_parser.py sub.txt > stats.json || true
           cat stats.json
 
-      - name: 留存构建产物
+      - name: artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sub-${{ github.run_number }}
+          name: out-${{ github.run_number }}
           path: |
             sub.txt
             stats.json
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: 提交更新
+      - name: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f sub.txt 订阅/sub.txt 订阅/甘蔗渣.txt stats.json
+          git add -f sub.txt stats.json
           if git diff --cached --quiet; then
-            echo "订阅内容无变化，跳过提交"
+            echo "no change"
             exit 0
           fi
-          git commit -m "自动更新订阅 $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')"
+          git commit -m "refresh $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')"
           git push
 
-      - name: 生成订阅概览页
+      - name: page
         run: python 脚本/make_page.py
 
-      - name: 发布到 gh-pages（可选，需在仓库开启 Pages）
+      - name: deploy
         continue-on-error: true
         uses: peaceiris/actions-gh-pages@v4
         with:

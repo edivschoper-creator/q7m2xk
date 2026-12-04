@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 GitHub Pages 发布目录：sub.txt + index.html 概览页。"""
+"""生成 GitHub Pages 发布目录：<secret>/sub.txt + index.html 概览页。"""
 from __future__ import annotations
 
 import json
@@ -11,6 +11,8 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parents[1]
 SUB = BASE / "result" / "sub.txt"
 OUT = BASE / ".publish"
+# 随机一层目录，产物路径不可猜（客户端地址要带这个前缀）
+SECRET_DIR = "a7f3d2"
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="zh-CN">
@@ -42,14 +44,13 @@ TEMPLATE = """<!DOCTYPE html>
 </head>
 <body>
 <div class="card">
-  <h1>甘蔗渣 · 订阅</h1>
+  <h1>运行状态</h1>
   <div class="sub">最后更新：{updated}</div>
-  <div class="big">{total}<span>个存活节点</span></div>
+  <div class="big">{total}<span>条记录</span></div>
   <div class="types">{tags}</div>
   <div style="margin-top:20px">
-    <div class="row"><span class="k">订阅地址</span><code>sub.txt</code></div>
-    <div class="row"><span class="k">自动更新</span><span>每 6 小时</span></div>
-    <div class="row"><span class="k">文件大小</span><span>{size} KB</span></div>
+    <div class="row"><span class="k">调度周期</span><span>每 6 小时</span></div>
+    <div class="row"><span class="k">产物大小</span><span>{size} KB</span></div>
   </div>
 </div>
 </body>
@@ -61,7 +62,9 @@ def main() -> None:
     if not SUB.exists():
         raise SystemExit("缺少 result/sub.txt")
     OUT.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(SUB, OUT / "sub.txt")
+    target = OUT / SECRET_DIR
+    target.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(SUB, target / "sub.txt")
 
     stats_path = BASE / "stats.json"
     stats = json.loads(stats_path.read_text(encoding="utf-8")) if stats_path.exists() else {}
@@ -74,7 +77,7 @@ def main() -> None:
     (OUT / "index.html").write_text(
         TEMPLATE.format(updated=now, total=total, tags=tags, size=size), encoding="utf-8"
     )
-    print(f"Pages 目录已生成：{OUT}（{total} 个节点）")
+    print(f"Pages 目录已生成：{OUT}（{total} 条）")
 
 
 if __name__ == "__main__":
