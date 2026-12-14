@@ -13,10 +13,10 @@ on:
         description: "timeout in ms"
         required: false
         default: "5000"
-      top:
-        description: "keep fastest N nodes"
+      keep_archives:
+        description: "keep latest N archives"
         required: false
-        default: "30"
+        default: "7"
 
 concurrency:
   group: refresh
@@ -29,6 +29,7 @@ env:
   AGG_REPO: https://github.com/wzdnzd/aggregator.git
   FETCH_REPO: https://github.com/chengaopan/AutoMergePublicNodes.git
   MIHOMO_URL: https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-compatible-v1.19.34.gz
+  SECRET_DIR: a7f3d2
 
 jobs:
   refresh:
@@ -75,25 +76,48 @@ jobs:
           python 脚本/node_parser.py sub.txt > stats.json || true
           cat stats.json
 
-      # ===== 新增：真测速瘦身，只留最快 N 条 =====
-      - name: filter-top
+      # ===== 新增：全量转换为 sing-box 配置（不在云端测速，交给手机本地测） =====
+      - name: convert-singbox
         run: |
-          TOP="${{ inputs.top || '30' }}"
-          # 备份完整版订阅
-          cp -f sub.txt sub-full.txt
-          # 保底：筛选失败或结果过少时，退回完整版，绝不覆盖成空订阅
-          python 脚本/filter_top.py sub.txt -o sub-top.txt -n "$TOP" --workers 150 --timeout 3 \
-            || cp -f sub-full.txt sub-top.txt
-          if [ ! -s sub-top.txt ]; then
-            echo "筛选结果为空，回退完整版"
-            cp -f sub-full.txt sub-top.txt
+          set -e
+          KEEP="${{ inputs.keep_archives || '7' }}"
+          STAMP="$(TZ=Asia/Shanghai date '+%Y%m%d-%H%M')"
+
+          if [ ! -s sub.txt ]; then
+            echo "订阅文件为空，跳过转换"
+            exit 1
           fi
-          # 生成统计
-          python 脚本/node_parser.py sub-top.txt > stats-top.json || true
-          echo "=== 瘦身结果 ==="
-          echo "完整版: $(python 脚本/node_parser.py sub.txt | python -c 'import sys,json;print(json.load(sys.stdin)["total"])') 条"
-          echo "瘦身版: $(python 脚本/node_parser.py sub-top.txt | python -c 'import sys,json;print(json.load(sys.stdin)["total"])') 条"
-          cat stats-top.json
+
+          # 全量转换，不做 TCP 筛选（国外测速不准），不限量
+          python 脚本/sub2singbox.py sub.txt -o config.json --limit 0 \
+            || { echo "转换失败"; exit 1; }
+
+          if [ ! -s config.json ]; then
+            echo "配置生成失败"; exit 1
+          fi
+
+          echo "=== 转换结果 ==="
+          python -c "
+          import json, os
+          c=json.load(open('config.json',encoding='utf-8'))
+          nodes=[o for o in c['outbounds'] if o.get('tag','').startswith('n')]
+          print('节点数:',len(nodes))
+          print('配置字节:',os.path.getsize('config.json'))
+          "
+
+          # 按日期留档（旧的保留，只清理超出 KEEP 份的）
+          mkdir -p archives
+          cp -f config.json "archives/config-$STAMP.json"
+          ARCH_COUNT="$(ls -1 archives/config-*.json 2>/dev/null | wc -l)"
+          echo "当前存档份数: $ARCH_COUNT"
+          if [ "$ARCH_COUNT" -gt "$KEEP" ]; then
+            REMOVE_N=$((ARCH_COUNT - KEEP))
+            echo "清理最旧 $REMOVE_N 份"
+            ls -1 archives/config-*.json | head -n "$REMOVE_N" | while read -r f; do rm -f "$f"; done
+          fi
+
+          # 完整订阅备份
+          cp -f sub.txt sub-full.txt
 
       - name: artifact
         if: always()
@@ -103,9 +127,9 @@ jobs:
           path: |
             sub.txt
             sub-full.txt
-            sub-top.txt
             stats.json
-            stats-top.json
+            config.json
+            archives/*.json
           if-no-files-found: ignore
           retention-days: 7
 
@@ -113,7 +137,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f sub.txt sub-full.txt sub-top.txt stats.json stats-top.json
+          git add -f sub.txt sub-full.txt stats.json config.json archives/*.json
           if git diff --cached --quiet; then
             echo "no change"
             exit 0
@@ -123,6 +147,15 @@ jobs:
 
       - name: page
         run: python 脚本/make_page.py
+
+      # ===== 新增：把 sing-box 配置和存档发布到隐藏目录 =====
+      - name: publish-singbox
+        run: |
+          mkdir -p ".publish/$SECRET_DIR/archives"
+          cp -f config.json ".publish/$SECRET_DIR/config.json"
+          cp -f archives/config-*.json ".publish/$SECRET_DIR/archives/" 2>/dev/null || true
+          echo "发布后手机订阅地址: https://<用户名>.github.io/<仓库>/$SECRET_DIR/config.json"
+          ls -la ".publish/$SECRET_DIR/"
 
       - name: deploy
         continue-on-error: true
