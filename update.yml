@@ -1,0 +1,166 @@
+name: refresh
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      threads:
+        description: "worker threads"
+        required: false
+        default: "96"
+      timeout:
+        description: "timeout in ms"
+        required: false
+        default: "5000"
+      keep_archives:
+        description: "keep latest N archives"
+        required: false
+        default: "7"
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  AGG_REPO: https://github.com/wzdnzd/aggregator.git
+  FETCH_REPO: https://github.com/chengaopan/AutoMergePublicNodes.git
+  MIHOMO_URL: https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-compatible-v1.19.34.gz
+  SECRET_DIR: a7f3d2
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: upstream
+        run: |
+          mkdir -p external result
+          git clone --depth 1 "$AGG_REPO" external/wzdnzd-aggregator
+          git clone --depth 1 "$FETCH_REPO" external/AutoMergePublicNodes
+
+      - name: binaries
+        run: |
+          curl -L --fail --retry 3 --retry-delay 3 -o /tmp/core.gz "$MIHOMO_URL"
+          gunzip -f /tmp/core.gz
+          mkdir -p external/wzdnzd-aggregator/clash
+          install -m 755 /tmp/core external/wzdnzd-aggregator/clash/clash-linux-amd
+          external/wzdnzd-aggregator/clash/clash-linux-amd -v
+
+      - name: run
+        run: |
+          python 脚本/pipeline.py \
+            --threads "${{ inputs.threads || '96' }}" \
+            --timeout "${{ inputs.timeout || '5000' }}"
+
+      - name: collect
+        run: |
+          cp -f result/sub.txt sub.txt
+          python 脚本/node_parser.py sub.txt > stats.json || true
+          cat stats.json
+
+      # ===== 新增：全量转换为 sing-box 配置（不在云端测速，交给手机本地测） =====
+      - name: convert-singbox
+        run: |
+          set -e
+          KEEP="${{ inputs.keep_archives || '7' }}"
+          STAMP="$(TZ=Asia/Shanghai date '+%Y%m%d-%H%M')"
+
+          if [ ! -s sub.txt ]; then
+            echo "订阅文件为空，跳过转换"
+            exit 1
+          fi
+
+          # 全量转换，不做 TCP 筛选（国外测速不准），不限量
+          python 脚本/sub2singbox.py sub.txt -o config.json --limit 0 \
+            || { echo "转换失败"; exit 1; }
+
+          if [ ! -s config.json ]; then
+            echo "配置生成失败"; exit 1
+          fi
+
+          echo "=== 转换结果 ==="
+          python -c "
+          import json, os
+          c=json.load(open('config.json',encoding='utf-8'))
+          nodes=[o for o in c['outbounds'] if o.get('tag','').startswith('n')]
+          print('节点数:',len(nodes))
+          print('配置字节:',os.path.getsize('config.json'))
+          "
+
+          # 按日期留档（旧的保留，只清理超出 KEEP 份的）
+          mkdir -p archives
+          cp -f config.json "archives/config-$STAMP.json"
+          ARCH_COUNT="$(ls -1 archives/config-*.json 2>/dev/null | wc -l)"
+          echo "当前存档份数: $ARCH_COUNT"
+          if [ "$ARCH_COUNT" -gt "$KEEP" ]; then
+            REMOVE_N=$((ARCH_COUNT - KEEP))
+            echo "清理最旧 $REMOVE_N 份"
+            ls -1 archives/config-*.json | head -n "$REMOVE_N" | while read -r f; do rm -f "$f"; done
+          fi
+
+          # 完整订阅备份
+          cp -f sub.txt sub-full.txt
+
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ github.run_number }}
+          path: |
+            sub.txt
+            sub-full.txt
+            stats.json
+            config.json
+            archives/*.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f sub.txt sub-full.txt stats.json config.json archives/*.json
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git commit -m "refresh $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')"
+          git push
+
+      - name: page
+        run: python 脚本/make_page.py
+
+      # ===== 新增：把 sing-box 配置和存档发布到隐藏目录 =====
+      - name: publish-singbox
+        run: |
+          mkdir -p ".publish/$SECRET_DIR/archives"
+          cp -f config.json ".publish/$SECRET_DIR/config.json"
+          cp -f archives/config-*.json ".publish/$SECRET_DIR/archives/" 2>/dev/null || true
+          echo "发布后手机订阅地址: https://<用户名>.github.io/<仓库>/$SECRET_DIR/config.json"
+          ls -la ".publish/$SECRET_DIR/"
+
+      - name: deploy
+        continue-on-error: true
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./.publish
+          force_orphan: true
