@@ -1,0 +1,133 @@
+name: refresh
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      threads:
+        description: "worker threads"
+        required: false
+        default: "96"
+      timeout:
+        description: "timeout in ms"
+        required: false
+        default: "5000"
+      top:
+        description: "keep fastest N nodes"
+        required: false
+        default: "30"
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  AGG_REPO: https://github.com/wzdnzd/aggregator.git
+  FETCH_REPO: https://github.com/chengaopan/AutoMergePublicNodes.git
+  MIHOMO_URL: https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-compatible-v1.19.34.gz
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+
+      - name: python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: upstream
+        run: |
+          mkdir -p external result
+          git clone --depth 1 "$AGG_REPO" external/wzdnzd-aggregator
+          git clone --depth 1 "$FETCH_REPO" external/AutoMergePublicNodes
+
+      - name: binaries
+        run: |
+          curl -L --fail --retry 3 --retry-delay 3 -o /tmp/core.gz "$MIHOMO_URL"
+          gunzip -f /tmp/core.gz
+          mkdir -p external/wzdnzd-aggregator/clash
+          install -m 755 /tmp/core external/wzdnzd-aggregator/clash/clash-linux-amd
+          external/wzdnzd-aggregator/clash/clash-linux-amd -v
+
+      - name: run
+        run: |
+          python 脚本/pipeline.py \
+            --threads "${{ inputs.threads || '96' }}" \
+            --timeout "${{ inputs.timeout || '5000' }}"
+
+      - name: collect
+        run: |
+          cp -f result/sub.txt sub.txt
+          python 脚本/node_parser.py sub.txt > stats.json || true
+          cat stats.json
+
+      # ===== 新增：真测速瘦身，只留最快 N 条 =====
+      - name: filter-top
+        run: |
+          TOP="${{ inputs.top || '30' }}"
+          # 备份完整版订阅
+          cp -f sub.txt sub-full.txt
+          # 保底：筛选失败或结果过少时，退回完整版，绝不覆盖成空订阅
+          python 脚本/filter_top.py sub.txt -o sub-top.txt -n "$TOP" --workers 150 --timeout 3 \
+            || cp -f sub-full.txt sub-top.txt
+          if [ ! -s sub-top.txt ]; then
+            echo "筛选结果为空，回退完整版"
+            cp -f sub-full.txt sub-top.txt
+          fi
+          # 生成统计
+          python 脚本/node_parser.py sub-top.txt > stats-top.json || true
+          echo "=== 瘦身结果 ==="
+          echo "完整版: $(python 脚本/node_parser.py sub.txt | python -c 'import sys,json;print(json.load(sys.stdin)["total"])') 条"
+          echo "瘦身版: $(python 脚本/node_parser.py sub-top.txt | python -c 'import sys,json;print(json.load(sys.stdin)["total"])') 条"
+          cat stats-top.json
+
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ github.run_number }}
+          path: |
+            sub.txt
+            sub-full.txt
+            sub-top.txt
+            stats.json
+            stats-top.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f sub.txt sub-full.txt sub-top.txt stats.json stats-top.json
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git commit -m "refresh $(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M')"
+          git push
+
+      - name: page
+        run: python 脚本/make_page.py
+
+      - name: deploy
+        continue-on-error: true
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./.publish
+          force_orphan: true
