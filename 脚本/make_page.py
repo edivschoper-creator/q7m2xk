@@ -44,7 +44,7 @@ TEMPLATE = """<!DOCTYPE html>
   code {{ background:#0b0d11; padding:2px 7px; border-radius:6px; font-size:12px; color:#9fd6ff; }}
   .types {{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }}
   .tag {{ background:#171b22; border:1px solid #262b35; border-radius:999px;
-         padding:4px 11px; font-size:12px; color:#c3cad6; }}
+         padding:4px 11px; font-size:12px; color:#c3cad6; }}(约 ¥13.96)
 </style>
 </head>
 <body>
