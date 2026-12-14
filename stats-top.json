@@ -1,0 +1,9 @@
+{
+  "file": "sub-top.txt",
+  "total": 30,
+  "by_type": {
+    "vless": 23,
+    "ss": 3,
+    "vmess": 4
+  }
+}
