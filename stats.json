@@ -1,12 +1,11 @@
 {
   "file": "sub.txt",
-  "total": 1835,
+  "total": 1508,
   "by_type": {
-    "vless": 1030,
-    "vmess": 204,
-    "ss": 498,
-    "hysteria2": 64,
-    "ssr": 1,
-    "trojan": 38
+    "vmess": 202,
+    "ss": 760,
+    "vless": 468,
+    "trojan": 20,
+    "hysteria2": 58
   }
 }
